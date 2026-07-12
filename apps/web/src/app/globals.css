@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --muted: 210 40% 96%;
+  --border: 214 32% 91%;
+}
+
+.dark {
+  --background: 222 47% 6%;
+  --foreground: 210 40% 98%;
+  --card: 222 40% 9%;
+  --muted: 217 33% 17%;
+  --border: 217 33% 20%;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle animated gradient backdrop for auth / landing pages */
+.aurora {
+  background:
+    radial-gradient(60% 60% at 20% 20%, rgba(99, 102, 241, 0.25), transparent 60%),
+    radial-gradient(50% 50% at 80% 30%, rgba(168, 85, 247, 0.2), transparent 60%),
+    radial-gradient(60% 60% at 50% 90%, rgba(56, 189, 248, 0.18), transparent 60%);
+}
+
+.glass {
+  background: hsla(0, 0%, 100%, 0.08);
+  backdrop-filter: blur(16px);
+  border: 1px solid hsla(0, 0%, 100%, 0.18);
+}
+.dark .glass {
+  background: hsla(222, 47%, 12%, 0.55);
+  border: 1px solid hsla(0, 0%, 100%, 0.08);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: hsl(var(--muted));
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, hsla(0, 0%, 100%, 0.12), transparent);
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
