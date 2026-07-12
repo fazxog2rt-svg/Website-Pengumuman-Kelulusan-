@@ -32,10 +32,14 @@ export class AuthController {
 
   private setAuthCookies(res: Response, accessToken: string, refreshToken: string, refreshTtl: number) {
     const secure = this.config.get('env') === 'production';
+    // 'lax' (not 'strict') so the refresh cookie is still sent when the frontend
+    // (e.g. kelulusan.example.com on Vercel) calls the API on a sibling
+    // subdomain (api.example.com). Set COOKIE_DOMAIN to the shared parent
+    // (e.g. .example.com) for this to work across subdomains.
     const common = {
       httpOnly: true,
       secure,
-      sameSite: 'strict' as const,
+      sameSite: 'lax' as const,
       domain: this.config.get<string>('cookieDomain'),
       path: '/',
     };
