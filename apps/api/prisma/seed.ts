@@ -78,13 +78,49 @@ const MAJORS = [
 ];
 
 // ---------------------------------------------------------------------------
-// Name pools for generating a realistic Indonesian student roster.
-// Replace this with your real roster via the Import feature in production.
+// Real student roster (100 students). Add or edit names here; each student gets
+// a unique NISN + login token, an email, and a WhatsApp number generated below.
 // ---------------------------------------------------------------------------
-const FIRST_M = ['Ahmad', 'Budi', 'Dimas', 'Fajar', 'Gilang', 'Hendra', 'Irfan', 'Joko', 'Rizky', 'Bayu', 'Andi', 'Rangga', 'Yoga', 'Wahyu', 'Aditya'];
-const FIRST_F = ['Ayu', 'Dewi', 'Fitri', 'Indah', 'Kartika', 'Lestari', 'Maya', 'Nadia', 'Putri', 'Rani', 'Sari', 'Tika', 'Wulan', 'Yuni', 'Salsa'];
-const LAST = ['Pratama', 'Nugroho', 'Wijaya', 'Saputra', 'Ramadhan', 'Hidayat', 'Kusuma', 'Permana', 'Santoso', 'Maulana', 'Anggraini', 'Lestari', 'Wardani', 'Puspita', 'Handayani'];
+const MALE_NAMES = [
+  'Muhammad Azzam Fadhil', 'Muhammad Zayyan Hafizh', 'Ahmad Rayyan Malik', 'Muhammad Faris Azka',
+  'Yusuf Naufal Haidar', 'Muhammad Naufal Akbar', 'Ibrahim Zidan Arsyad', 'Muhammad Alfatih Ghani',
+  'Ismail Rasyid Hanif', 'Muhammad Haikal Firdaus', 'Muhammad Arkan Hadi', 'Ayyub Fadlan Kareem',
+  'Muhammad Rizqan Anwar', 'Abdullah Syafiq Hakim', 'Muhammad Athar Dzaki', 'Umar Faruq Nabil',
+  'Muhammad Ammar Zhafran', 'Musa Ahsan Rafi', 'Muhammad Ilham Fawwaz', 'Ali Zaki Mubarak',
+  'Muhammad Khairan Adnan', 'Hasan Aqil Ramadhan', 'Muhammad Luqman Arif', 'Malik Farhan Hafiz',
+  'Muhammad Syauqi Imran', 'Ziyad Fathan Aziz', 'Muhammad Ghazi Salman', 'Ahmad Danish Fikri',
+  'Muhammad Rafi Athallah', 'Bilal Nizar Akram', 'Muhammad Syamil Akhtar', 'Adam Zhafir Mahdi',
+  'Muhammad Faeyza Kareem', 'Hamzah Rayhan Firman', 'Muhammad Fathan Arkan', 'Salman Harits Azhar',
+  'Muhammad Irfan Syakir', 'Zain Malik Ridwan', 'Muhammad Ayman Farrel', 'Yahya Azzan Fikri',
+  'Muhammad Aqsha Raihan', 'Khalid Naufal Arham', 'Muhammad Hilmi Ghifari', 'Thariq Fawwaz Nabil',
+  'Muhammad Azriel Haidar', 'Utsman Dzulfikar Akbar', 'Muhammad Arsyad Zayyan', 'Harun Zaki Fadhlan',
+  'Muhammad Fikran Adib', 'Abdurrahman Husein Malik',
+];
+const FEMALE_NAMES = [
+  'Alesha Huda Zinnia', 'Aisyah Zahra Humaira', 'Khadijah Syakira Azzahra', 'Hafsah Nabila Aulia',
+  'Fatimah Naurah Alya', 'Maryam Salsabila Putri', 'Syafira Elvina Kirana', 'Zulaikha Adiba Rahma',
+  'Anindya Nasywa Zahira', 'Nadira Azzahra Khairunnisa', 'Rania Aulia Syakira', 'Aurel Najwa Humaira',
+  'Amira Nabila Zahwa', 'Safiya Raihana Azizah', 'Alya Fadila Rahmah', 'Inara Khansa Azzahra',
+  'Salma Nasyita Haniya', 'Afifah Zahira Syifa', 'Aqila Humaira Nabila', 'Nayla Khadijah Zahra',
+  'Yasmin Aulia Rahma', 'Zhafira Aisyah Nabila', 'Noura Safina Huda', 'Adzkia Fathiya Zahra',
+  'Mahira Salsabila Aziza', 'Alina Khairunnisa Putri', 'Shakila Azrina Humaira', 'Naura Hafsah Rahmah',
+  'Azka Syafira Nabila', 'Sabrina Azzahra Khansa', 'Zahwa Maira Aulia', 'Haniya Syakira Nasywa',
+  'Azzura Maryam Zahira', 'Kirana Afifah Rahma', 'Syifa Nabila Alya', 'Fatinah Zahra Aulia',
+  'Fariha Naurah Amira', 'Jihan Salsabila Rahma', 'Azrina Khansa Aisyah', 'Amani Zahira Huda',
+  'Raihana Khairunnisa', 'Nasyita Adiba Humaira', 'Fathiya Maryam Nabila', 'Laila Azzahra Rahmah',
+  'Safa Aulia Zahwa', 'Zahira Alya Syafira', 'Munira Hafsah Rahma', 'Nabila Zulaikha Aziza',
+  'Huda Alesha Khairunnisa', 'Azzahra Humaira Salsabila',
+];
+const LAST = ['Pratama', 'Nugroho', 'Wijaya', 'Saputra', 'Ramadhan', 'Hidayat', 'Kusuma', 'Permana', 'Santoso', 'Maulana'];
 const CITIES = ['Jakarta', 'Bandung', 'Surabaya', 'Semarang', 'Yogyakarta', 'Bekasi', 'Depok', 'Bogor'];
+
+// Combined roster with gender, interleaved so classes get a mix of both.
+const ROSTER: { fullName: string; gender: Gender }[] = [];
+const maxLen = Math.max(MALE_NAMES.length, FEMALE_NAMES.length);
+for (let i = 0; i < maxLen; i++) {
+  if (i < MALE_NAMES.length) ROSTER.push({ fullName: MALE_NAMES[i], gender: Gender.MALE });
+  if (i < FEMALE_NAMES.length) ROSTER.push({ fullName: FEMALE_NAMES[i], gender: Gender.FEMALE });
+}
 
 const usedNisn = new Set<string>();
 const usedTokens = new Set<string>();
@@ -188,41 +224,38 @@ async function main() {
   }
   console.log(`✅ ${majorRecords.length} majors, ${classRecords.length} classes`);
 
-  // --- Students (skip if already populated) --------------------------------
+  // --- Students (from the real roster; skip if already populated) ----------
   const existing = await prisma.student.count();
-  const TARGET = 160;
-  if (existing >= TARGET) {
+  if (existing >= ROSTER.length) {
     console.log(`ℹ️  ${existing} students already present; skipping generation.`);
   } else {
     let created = 0;
-    for (const cls of classRecords) {
-      for (let i = 0; i < TARGET / classRecords.length; i++) {
-        const isMale = Math.random() > 0.5;
-        const first = isMale ? randomOf(FIRST_M) : randomOf(FIRST_F);
-        const fullName = `${first} ${randomOf(LAST)}`;
-        const wa = randomPhone();
-        await prisma.student.create({
-          data: {
-            nisn: uniqueNisn(),
-            nis: String(230000 + created + 1),
-            fullName,
-            gender: isMale ? Gender.MALE : Gender.FEMALE,
-            birthPlace: randomOf(CITIES),
-            birthDate: new Date(2007, Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 27)),
-            address: `Jl. ${randomOf(LAST)} No. ${1 + Math.floor(Math.random() * 200)}`,
-            phone: wa,
-            whatsapp: wa,
-            email: `${fullName.toLowerCase().replace(/\s+/g, '.')}${created}@student.example`,
-            loginToken: uniqueToken(),
-            classId: cls.id,
-            majorId: cls.majorId,
-            graduation: { create: { status: 'PENDING' } },
-          },
-        });
-        created++;
-      }
+    for (const person of ROSTER) {
+      // Distribute the roster evenly across the available classes.
+      const cls = classRecords[created % classRecords.length];
+      const slug = person.fullName.toLowerCase().replace(/[^a-z\s]/g, '').trim().replace(/\s+/g, '.');
+      const wa = randomPhone();
+      await prisma.student.create({
+        data: {
+          nisn: uniqueNisn(),
+          nis: String(230001 + created),
+          fullName: person.fullName,
+          gender: person.gender,
+          birthPlace: randomOf(CITIES),
+          birthDate: new Date(2007, Math.floor(Math.random() * 12), 1 + Math.floor(Math.random() * 27)),
+          address: `Jl. ${randomOf(LAST)} No. ${1 + Math.floor(Math.random() * 200)}`,
+          phone: wa,
+          whatsapp: wa,
+          email: `${slug}.${created + 1}@student.example`,
+          loginToken: uniqueToken(),
+          classId: cls.id,
+          majorId: cls.majorId,
+          graduation: { create: { status: 'PENDING' } },
+        },
+      });
+      created++;
     }
-    console.log(`✅ Generated ${created} students (unique NISN & tokens)`);
+    console.log(`✅ Created ${created} students from roster (unique NISN & tokens)`);
   }
 
   // --- Default settings ----------------------------------------------------

@@ -173,9 +173,10 @@ Detail lengkap: [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## 📌 Catatan
 
-- Seeder menghasilkan **160 siswa contoh** dengan NISN & token unik agar sistem langsung dapat
-  diuji. Untuk data nyata, gunakan fitur **Import Excel/CSV** di panel admin (format kolom:
-  `NISN, NIS, Nama, Kelas, Jurusan, JK, WhatsApp, Email`).
+- Seeder mengisi **100 siswa dari roster nyata** (50 putra + 50 putri), masing-masing dengan NISN
+  10 digit & token 16 karakter yang unik, tersebar merata ke 8 kelas. Untuk menambah/mengubah,
+  edit `MALE_NAMES`/`FEMALE_NAMES` di `apps/api/prisma/seed.ts` atau gunakan fitur **Import
+  Excel/CSV** (format kolom: `NISN, NIS, Nama, Kelas, Jurusan, JK, WhatsApp, Email`).
 - Token siswa dapat dilihat/di-reset dari panel admin dan diekspor untuk dibagikan.
 
 Lisensi: MIT.
