@@ -1,0 +1,428 @@
+// Prisma schema for the Graduation Announcement System (Sistem Pengumuman Kelulusan)
+// PostgreSQL, normalized with foreign keys, indexes and enums.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum GraduationStatus {
+  PENDING
+  LULUS
+  TIDAK_LULUS
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WhatsAppStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum TokenType {
+  STUDENT_LOGIN
+  PASSWORD_RESET
+  EMAIL_VERIFY
+  REFRESH
+}
+
+// ---------------------------------------------------------------------------
+// Access control: roles, permissions and the admin users
+// ---------------------------------------------------------------------------
+
+model Role {
+  id          String           @id @default(uuid())
+  name        String           @unique // SUPER_ADMIN, ADMIN, OPERATOR, VIEWER
+  description String?
+  isSystem    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(uuid())
+  key         String           @unique // e.g. students.create, tokens.generate
+  description String?
+  createdAt   DateTime         @default(now())
+
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  username          String    @unique
+  passwordHash      String
+  fullName          String
+  avatarUrl         String?
+  isActive          Boolean   @default(true)
+  twoFactorSecret   String? // encrypted TOTP secret when 2FA enabled
+  twoFactorEnabled  Boolean   @default(false)
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  roleId            String
+  role              Role      @relation(fields: [roleId], references: [id])
+
+  admin             Admin?
+  sessions          Session[]
+  tokens            Token[]
+  loginHistory      LoginHistory[]
+  failedLogins      FailedLogin[]
+  auditLogs         AuditLog[]
+  activityLogs      ActivityLog[]
+  announcements     Announcement[]
+  apiKeys           ApiKey[]
+  backups           Backup[]
+
+  @@index([roleId])
+  @@index([isActive])
+  @@map("users")
+}
+
+// Admin profile (1:1 with User) — separates identity from admin-specific data
+model Admin {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone      String?
+  department String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("admins")
+}
+
+// ---------------------------------------------------------------------------
+// Academic structure
+// ---------------------------------------------------------------------------
+
+model Major {
+  id        String    @id @default(uuid())
+  code      String    @unique // e.g. RPL, TKJ, MM
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  classes   Class[]
+  students  Student[]
+
+  @@map("majors")
+}
+
+model Class {
+  id        String    @id @default(uuid())
+  name      String // e.g. XII RPL 1
+  grade     Int       @default(12)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  majorId   String
+  major     Major     @relation(fields: [majorId], references: [id])
+
+  students  Student[]
+
+  @@unique([name, majorId])
+  @@index([majorId])
+  @@map("classes")
+}
+
+// ---------------------------------------------------------------------------
+// Students & graduation
+// ---------------------------------------------------------------------------
+
+model Student {
+  id             String           @id @default(uuid())
+  nisn           String           @unique // 10 digit
+  nis            String?          @unique // Nomor Induk Sekolah
+  fullName       String
+  gender         Gender
+  birthPlace     String?
+  birthDate      DateTime?
+  address        String?
+  phone          String?
+  whatsapp       String?
+  email          String?
+  loginToken     String           @unique // 16-char random login token (hashed lookup handled in service)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  classId        String
+  class          Class            @relation(fields: [classId], references: [id])
+  majorId        String
+  major          Major            @relation(fields: [majorId], references: [id])
+
+  graduation     Graduation?
+  whatsappQueue  WhatsAppQueue[]
+
+  @@index([classId])
+  @@index([majorId])
+  @@index([fullName])
+  @@map("students")
+}
+
+model Graduation {
+  id             String           @id @default(uuid())
+  studentId      String           @unique
+  student        Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status         GraduationStatus @default(PENDING)
+  finalScore     Decimal?         @db.Decimal(5, 2)
+  skNumber       String?          @unique // Nomor SK
+  verificationId String?          @unique // public verification id for QR
+  qrPayload      String? // signed payload embedded in QR
+  certificateUrl String? // generated PDF path/url
+  graduatedAt    DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status])
+  @@map("graduations")
+}
+
+// ---------------------------------------------------------------------------
+// Announcements
+// ---------------------------------------------------------------------------
+
+model Announcement {
+  id          String             @id @default(uuid())
+  title       String
+  body        String
+  status      AnnouncementStatus @default(DRAFT)
+  isTemplate  Boolean            @default(false)
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  authorId    String
+  author      User               @relation(fields: [authorId], references: [id])
+
+  @@index([status])
+  @@index([authorId])
+  @@map("announcements")
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp automation
+// ---------------------------------------------------------------------------
+
+model WhatsAppQueue {
+  id          String         @id @default(uuid())
+  studentId   String?
+  student     Student?       @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  toNumber    String
+  message     String
+  status      WhatsAppStatus @default(QUEUED)
+  attempts    Int            @default(0)
+  maxAttempts Int            @default(5)
+  nextRunAt   DateTime       @default(now())
+  lastError   String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  logs        WhatsAppLog[]
+
+  @@index([status])
+  @@index([nextRunAt])
+  @@map("whatsapp_queue")
+}
+
+model WhatsAppLog {
+  id          String         @id @default(uuid())
+  queueId     String
+  queue       WhatsAppQueue  @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  status      WhatsAppStatus
+  providerId  String? // message id from provider
+  detail      String?
+  createdAt   DateTime       @default(now())
+
+  @@index([queueId])
+  @@map("whatsapp_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Auth: sessions, tokens
+// ---------------------------------------------------------------------------
+
+model Session {
+  id                 String   @id @default(uuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash   String // hashed refresh token
+  ipAddress          String?
+  userAgent          String?
+  deviceFingerprint  String?
+  isRevoked          Boolean  @default(false)
+  expiresAt          DateTime
+  createdAt          DateTime @default(now())
+
+  @@index([userId])
+  @@index([refreshTokenHash])
+  @@map("sessions")
+}
+
+model Token {
+  id         String    @id @default(uuid())
+  userId     String?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       TokenType
+  tokenHash  String    @unique
+  usedAt     DateTime?
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+
+  @@index([type])
+  @@index([userId])
+  @@map("tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Auditing & security logs
+// ---------------------------------------------------------------------------
+
+model LoginHistory {
+  id                String   @id @default(uuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  identifier        String // email/username attempted
+  success           Boolean
+  ipAddress         String?
+  userAgent         String?
+  deviceFingerprint String?
+  createdAt         DateTime @default(now())
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("login_history")
+}
+
+model FailedLogin {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  identifier String
+  ipAddress  String?
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  @@index([identifier])
+  @@index([ipAddress])
+  @@map("failed_login")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String // e.g. student.delete
+  entity     String? // affected entity name
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_log")
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  message    String
+  context    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("activity_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Settings, API keys, backups
+// ---------------------------------------------------------------------------
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model ApiKey {
+  id         String    @id @default(uuid())
+  name       String
+  keyHash    String    @unique
+  prefix     String // visible prefix for identification
+  scopes     String[] // permission scopes
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  ownerId    String
+  owner      User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@map("api_keys")
+}
+
+model Backup {
+  id         String   @id @default(uuid())
+  filename   String
+  sizeBytes  BigInt   @default(0)
+  checksum   String?
+  location   String // local path or cloud url
+  createdAt  DateTime @default(now())
+
+  createdById String?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("backups")
+}
