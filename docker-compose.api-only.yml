@@ -1,0 +1,56 @@
+# API-only deployment: runs just the NestJS backend, connecting to an EXTERNAL
+# Postgres (e.g. a database hosted on your Pelican/Pterodactyl panel).
+#
+# Set DATABASE_URL in .env to your panel's Postgres, e.g.:
+#   DATABASE_URL=postgresql://pterodactyl:PASSWORD@103.190.0.3:PGPORT/graduation?schema=public
+#
+# Usage:
+#   docker compose -f docker-compose.api-only.yml up -d --build
+#   docker compose -f docker-compose.api-only.yml exec api npm run prisma:seed
+#
+# The API is bound to 127.0.0.1:4000 — put it behind your reverse proxy as
+# https://api.<your-domain> with SSL.
+
+services:
+  api:
+    build:
+      context: ./apps/api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      API_PORT: 4000
+      # Full external database URL (panel Postgres). Set this in .env.
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-900}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-604800}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL}
+      RATE_LIMIT_TTL: ${RATE_LIMIT_TTL:-60}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-100}
+      SCHOOL_NAME: ${SCHOOL_NAME}
+      PRINCIPAL_NAME: ${PRINCIPAL_NAME}
+      ANNOUNCEMENT_DATE: ${ANNOUNCEMENT_DATE}
+      ANNOUNCEMENT_TIME: ${ANNOUNCEMENT_TIME}
+      TIMEZONE: ${TIMEZONE}
+      WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-baileys}
+      WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
+      WHATSAPP_CLOUD_TOKEN: ${WHATSAPP_CLOUD_TOKEN:-}
+      WHATSAPP_CLOUD_PHONE_ID: ${WHATSAPP_CLOUD_PHONE_ID:-}
+      WHATSAPP_SESSION_DIR: /app/storage/whatsapp
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL}
+      SEED_ADMIN_USERNAME: ${SEED_ADMIN_USERNAME}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD}
+    volumes:
+      - apistorage:/app/storage
+    ports:
+      - '127.0.0.1:4000:4000'
+    # Lets the container reach a Postgres bound to the host's public IP:port.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+
+volumes:
+  apistorage:
