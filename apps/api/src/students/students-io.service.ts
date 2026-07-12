@@ -41,7 +41,7 @@ export class StudentsIoService {
       const { Readable } = await import('stream');
       await workbook.csv.read(Readable.from(buffer));
     } else {
-      await workbook.xlsx.load(buffer);
+      await workbook.xlsx.load(buffer as any);
     }
     const sheet = workbook.worksheets[0];
     if (!sheet) throw new BadRequestException('No worksheet found');

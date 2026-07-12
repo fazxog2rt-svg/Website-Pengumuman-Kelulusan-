@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
@@ -37,8 +37,8 @@ async function bootstrap() {
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   });
 
-  // Defense in depth: even though controllers use Zod, reject unexpected props.
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: false, transform: true }));
+  // Validation & sanitization is handled per-route by ZodValidationPipe, which
+  // strips unknown keys (mass-assignment protection) without class-validator.
 
   const port = config.get<number>('port') ?? 4000;
   await app.listen(port, '0.0.0.0');

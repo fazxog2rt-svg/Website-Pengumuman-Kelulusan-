@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-import { PrismaClient, Gender } from '@prisma/client';
+import { PrismaClient, Gender, Major } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { randomBytes } from 'crypto';
 
@@ -169,7 +169,7 @@ async function main() {
   console.log(`✅ Admin user: ${adminEmail} (password from SEED_ADMIN_PASSWORD)`);
 
   // --- Majors & classes ----------------------------------------------------
-  const majorRecords = [];
+  const majorRecords: Major[] = [];
   for (const m of MAJORS) {
     const major = await prisma.major.upsert({ where: { code: m.code }, update: {}, create: m });
     majorRecords.push(major);
