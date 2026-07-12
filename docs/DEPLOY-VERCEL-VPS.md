@@ -28,12 +28,14 @@ nano .env
 Isi `.env` (nilai penting):
 ```env
 POSTGRES_USER=graduation
-POSTGRES_PASSWORD=CdN3PVPj4CSklzVrlBK64Xg
+POSTGRES_PASSWORD=<isi password kuat>
 POSTGRES_DB=graduation
 
-JWT_ACCESS_SECRET=Qr5wjf10pWD+Z2c4BSdMKBLUlSdIoEUyXCCSCE6Dk2Nn20dW9cpadWmU0ad880ob
-JWT_REFRESH_SECRET=CDwzoYOi+XW0Fd6z+O98j8vDiXv/CM2L440kanZveygUs3dRdNcjcbbpCDGqD7yW
-ENCRYPTION_KEY=ba57bb3768ccd69b5ff41605bf069bc8901b887b71e8e9cf86c1bcfa2f1bee75
+# Generate: openssl rand -base64 48  (untuk kedua JWT secret)
+JWT_ACCESS_SECRET=<hasil openssl rand -base64 48>
+JWT_REFRESH_SECRET=<hasil openssl rand -base64 48>
+# Generate: openssl rand -hex 32
+ENCRYPTION_KEY=<hasil openssl rand -hex 32>
 
 # Domain frontend (Vercel) — dipakai untuk CORS, cookie, QR & link PDF
 CORS_ORIGIN=https://kelulusan.xterastore.web.id
