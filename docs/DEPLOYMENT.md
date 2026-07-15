@@ -29,7 +29,7 @@ Container `api` otomatis menjalankan `prisma migrate deploy` saat start.
 
 ## 4. Seed Data Awal
 ```bash
-docker compose exec api npm run prisma:seed
+docker compose exec api npm run prisma:seed:prod
 ```
 Membuat roles, permissions, user admin, majors/classes, dan siswa contoh.
 

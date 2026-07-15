@@ -96,7 +96,7 @@ cp .env.example .env
 docker compose up -d --build
 
 # 3. Jalankan seeder (roles, permissions, admin, majors/classes, siswa contoh)
-docker compose exec api npm run prisma:seed
+docker compose exec api npm run prisma:seed:prod
 
 # 4. Buka aplikasi
 #   Siswa  : http://localhost/

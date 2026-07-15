@@ -28,8 +28,8 @@ COPY --from=builder /app/node_modules/@prisma ./node_modules/@prisma
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/prisma ./prisma
 
-# ts-node is needed for the seed script at deploy time
-RUN npm install --no-save ts-node typescript
+# Seeding uses the compiled prisma/seed.js (no ts-node needed in production):
+#   docker compose ... exec api npm run prisma:seed:prod
 
 EXPOSE 4000
 # Apply migrations, then start. Seeding is run separately (see docs).

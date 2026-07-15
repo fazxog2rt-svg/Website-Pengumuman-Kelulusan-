@@ -59,7 +59,7 @@ SEED_ADMIN_PASSWORD=jjTVjvdxXr9hZn#Ok9
 ### 2. Jalankan (DB + API saja)
 ```bash
 docker compose -f docker-compose.vps.yml up -d --build
-docker compose -f docker-compose.vps.yml exec api npm run prisma:seed
+docker compose -f docker-compose.vps.yml exec api npm run prisma:seed:prod
 curl http://127.0.0.1:4000/api/health     # {"status":"ok","db":"up"}
 ```
 API sekarang mendengarkan di `127.0.0.1:4000` (hanya lokal).
