@@ -1,0 +1,21 @@
+# Frontend-only deployment on the VPS (Next.js).
+# The API runs separately (docker-compose.vps.yml). Nginx routes /api to the
+# API and everything else to this web container, so the browser only ever talks
+# to one domain — no cross-origin, no build-time API URL needed.
+#
+# Usage:
+#   docker compose -f docker-compose.web.yml up -d --build
+#
+# Web is bound to 127.0.0.1:3000 — put it behind Nginx (see docs).
+
+services:
+  web:
+    build:
+      context: ./apps/web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      # Browser uses relative /api paths; Nginx routes them to the API.
+      NEXT_PUBLIC_API_URL: https://skyforge.web.id
+    ports:
+      - '127.0.0.1:3000:3000'

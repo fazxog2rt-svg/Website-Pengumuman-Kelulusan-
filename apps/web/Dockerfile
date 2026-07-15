@@ -17,5 +17,9 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 
+# Bind to all interfaces so Docker port mapping works.
+ENV HOSTNAME="0.0.0.0"
+ENV PORT=3000
+
 EXPOSE 3000
 CMD ["node", "server.js"]
